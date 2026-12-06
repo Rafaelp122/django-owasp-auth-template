@@ -1,0 +1,44 @@
+[project]
+name = "django-owasp-auth-template"
+version = "0.1.0"
+description = "Lean OWASP authentication and authorization template built with Django, Django Ninja, PostgreSQL 17, and Valkey 8."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+dependencies = [
+    "argon2-cffi>=23.1.0",
+    "django>=5.2,<6.0",
+    "django-ninja>=1.3.0",
+    "psycopg[binary]>=3.2.0",
+    "redis>=5.2.0",
+]
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.29.0",
+    "django-types>=0.20.0",
+    "pytest>=8.3.0",
+    "pytest-django>=4.11.0",
+    "ruff>=0.11.0",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "SIM", "S", "UP", "I", "DJ", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = ["S101", "S105", "S106"]
+"**/migrations/*.py" = ["E501", "RUF012"]
+
+[tool.basedpyright]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+exclude = [".venv", "**/migrations"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+pythonpath = ["."]
+testpaths = ["tests"]
