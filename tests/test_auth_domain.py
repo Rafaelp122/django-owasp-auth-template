@@ -12,7 +12,7 @@ from apps.accounts.domain import (
     validate_password_policy,
 )
 from config.errors import ValidationDomainError
-from config.settings import validate_production_settings
+from config.settings.base import validate_production_settings
 
 
 @pytest.mark.parametrize(
@@ -132,8 +132,17 @@ def test_production_settings_fail_fast_outside_development() -> None:
             cookie_secure=False,
         )
 
+    with pytest.raises(ValueError, match="ALLOWED_HOSTS"):
+        validate_production_settings(
+            environment="production",
+            secret_key="x" * 32,
+            cookie_secure=True,
+            allowed_hosts=[],
+        )
+
     validate_production_settings(
         environment="production",
         secret_key="x" * 32,
         cookie_secure=True,
+        allowed_hosts=["example.com"],
     )

@@ -20,11 +20,15 @@ def valkey_client() -> Redis:
 
 
 @pytest.fixture(autouse=True)
-def clean_valkey(valkey_client: Redis) -> Iterator[None]:
-    """Ensure Valkey rate-limit, lockout, and session keys are clean per test."""
-    valkey_client.flushdb()
+def clean_valkey(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Flush Valkey only for tests that request DB/Valkey fixtures, keeping unit tests in-memory."""
+    if not any(name in request.fixturenames for name in ("db", "csrf_client", "valkey_client")):
+        yield
+        return
+    valkey = get_valkey_client()
+    valkey.flushdb()
     yield
-    valkey_client.flushdb()
+    valkey.flushdb()
 
 
 @pytest.fixture

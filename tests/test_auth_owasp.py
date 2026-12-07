@@ -2,9 +2,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+import pytest
 from django.test import Client
 
 from apps.accounts.models import User
+
+pytestmark = pytest.mark.integration
 
 if TYPE_CHECKING:
     from django.conf import LazySettings

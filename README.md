@@ -62,7 +62,12 @@ Em vez de construir camadas artificiais (`RepositoryPort`, `UnitOfWork` Protocol
 │   ├── accounts.md             # Documentação do módulo apps/accounts
 │   └── items.md                # Documentação do módulo apps/items
 ├── config/
-│   ├── settings.py             # Argon2id, Valkey, LOGGING JSON, CSRF_FAILURE_VIEW, fail-fast
+│   ├── settings/
+│   │   ├── __init__.py
+│   │   ├── base.py             # Baseline fail-closed (Argon2id, Valkey, LOGGING JSON, CSRF_FAILURE_VIEW)
+│   │   ├── development.py      # Overrides locais (DEBUG=True, cookies HTTP locais)
+│   │   ├── production.py       # Fail-fast (SECRET_KEY/ALLOWED_HOSTS), HTTPS estrito e HSTS
+│   │   └── testing.py          # PostgreSQL + Valkey + Argon2id sem SSL redirect para pytest-django
 │   ├── logging.py              # JsonFormatter, ContextVar request_id e redação de segredos
 │   ├── errors.py               # DomainError / HttpError / CSRF -> RFC 7807 sanitizado
 │   ├── middleware.py           # RequestLoggingMiddleware (X-Request-ID) + AuthNoStoreMiddleware
@@ -111,12 +116,15 @@ uv run python manage.py makemigrations --check --dry-run
 uv run ruff check .
 uv run ruff format --check .
 uv run basedpyright
+# Somente unitários em memória (zero Docker)
+uv run pytest -m "not integration" -v
+# Suíte completa (unitários + integração real em Postgres + Valkey)
 uv run pytest -v
 
 # Verificação de deploy do Django (produção)
-DJANGO_ENV=production SECRET_KEY=prod-secret-key-at-least-50-characters-long-for-django \
+SECRET_KEY=prod-secret-key-at-least-50-characters-long-for-django \
   COOKIE_SECURE=true ALLOWED_HOSTS=example.com \
-  uv run python manage.py check --deploy
+  uv run python manage.py check --deploy --settings=config.settings.production
 ```
 
 ### Servidor local

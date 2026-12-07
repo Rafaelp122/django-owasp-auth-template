@@ -3,11 +3,11 @@
 ## 1. Stack e Comandos
 - Gerenciador de pacotes: `uv` (nunca `pip` global).
 - Subir infra local: `docker compose up -d --wait && uv run python manage.py migrate`
-- Checks: `uv run ruff check . && uv run ruff format --check . && uv run basedpyright && uv run pytest -v`
-- Deploy check: `DJANGO_ENV=production SECRET_KEY=<50+_bytes> COOKIE_SECURE=true ALLOWED_HOSTS=example.com uv run python manage.py check --deploy`
+- Checks: `uv run ruff check . && uv run ruff format --check . && uv run basedpyright && uv run pytest -v` (unitários em memória: `uv run pytest -m "not integration"`)
+- Deploy check: `SECRET_KEY=<50+_bytes> COOKIE_SECURE=true ALLOWED_HOSTS=example.com uv run python manage.py check --deploy --settings=config.settings.production`
 
 ## 2. Estrutura e Fronteiras (Escopo S — Django-First)
-- Layout: `config/` (`settings.py`, `urls.py`, `logging.py`, `errors.py`, `middleware.py`), `apps/accounts/` (`models.py`, `domain.py`, `validators.py`, `ratelimit.py`, `auth.py`, `services.py`, `api.py`), `apps/items/` (`models.py`, `api.py`), `docs/`, `tests/`.
+- Layout: `config/` (`settings/{__init__,base,development,production,testing}.py`, `urls.py`, `logging.py`, `errors.py`, `middleware.py`), `apps/accounts/` (`models.py`, `domain.py`, `validators.py`, `ratelimit.py`, `auth.py`, `services.py`, `api.py`), `apps/items/` (`models.py`, `api.py`), `docs/`, `tests/`.
 - Apps em `apps/*` mantêm `label` curto (`"accounts"`, `"items"`) preservando `AUTH_USER_MODEL = "accounts.User"` e migrações.
 - Use as baterias nativas do Django: ORM, `transaction.atomic()`, `django.contrib.auth`, `django.contrib.sessions` (`cache` no Valkey), `CsrfViewMiddleware`, `Argon2PasswordHasher` e stdlib `logging` JSON (`config/logging.py`).
 - Regras puras em `apps/accounts/domain.py`; fluxos em `apps/accounts/services.py` (funções simples); titularidade/invariantes em `ItemQuerySet.for_owner(user)` e `User.bump_session_version()`.

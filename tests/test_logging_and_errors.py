@@ -110,6 +110,7 @@ def test_normalize_request_id_rejects_malformed_values() -> None:
     assert normalize_request_id("   ") is None
 
 
+@pytest.mark.integration
 def test_request_id_propagation_and_access_logging(
     csrf_client: Client,
     caplog: pytest.LogCaptureFixture,
@@ -137,6 +138,7 @@ def test_request_id_propagation_and_access_logging(
     assert len(generated_id) == 32
 
 
+@pytest.mark.integration
 def test_security_event_logs_and_no_secret_leakage(
     db: None,
     caplog: pytest.LogCaptureFixture,
@@ -224,6 +226,7 @@ def test_security_event_logs_and_no_secret_leakage(
     assert session_cookie not in serialized
 
 
+@pytest.mark.integration
 def test_error_responses_sanitize_internal_details_while_logging_them(
     csrf_client: Client,
     caplog: pytest.LogCaptureFixture,
@@ -299,6 +302,7 @@ def test_error_responses_sanitize_internal_details_while_logging_them(
     assert "not found for owner" in log_text
 
 
+@pytest.mark.integration
 def test_csrf_failure_view_returns_problem_json_and_logs_reason(
     csrf_client: Client,
     caplog: pytest.LogCaptureFixture,

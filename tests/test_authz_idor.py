@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import pytest
 from django.test import Client
 
 from apps.accounts.models import Role, User
+
+pytestmark = pytest.mark.integration
 
 
 def _register_login_and_csrf(client: Client, email: str, password: str) -> dict[str, str]:

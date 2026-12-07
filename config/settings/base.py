@@ -1,10 +1,15 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
 def _load_dotenv(path: Path) -> None:
@@ -18,7 +23,7 @@ def _load_dotenv(path: Path) -> None:
         os.environ.setdefault(key.strip(), value.strip())
 
 
-def _env_bool(name: str, *, default: bool) -> bool:
+def env_bool(name: str, *, default: bool) -> bool:
     raw = os.getenv(name)
     if raw is None:
         return default
@@ -36,8 +41,9 @@ def validate_production_settings(
     environment: str,
     secret_key: str,
     cookie_secure: bool,
+    allowed_hosts: Sequence[str] | None = None,
 ) -> None:
-    """Fail fast on insecure settings outside local development."""
+    """Fail fast on insecure settings outside local development/testing."""
     if environment == "development":
         return
     secret_bytes = len(secret_key.encode("utf-8"))
@@ -51,6 +57,12 @@ def validate_production_settings(
         msg = (
             f"COOKIE_SECURE={cookie_secure!r} in environment '{environment}'; "
             "expected True outside development."
+        )
+        raise ValueError(msg)
+    if allowed_hosts is not None and not allowed_hosts:
+        msg = (
+            f"ALLOWED_HOSTS is empty in environment '{environment}'; "
+            "expected at least one explicit hostname."
         )
         raise ValueError(msg)
 
@@ -72,28 +84,13 @@ def _parse_database_url(url: str) -> dict[str, object]:
     }
 
 
-_load_dotenv(BASE_DIR / ".env")
+if "config.settings.production" not in sys.modules:
+    _load_dotenv(BASE_DIR / ".env")
 
-ENVIRONMENT = (os.getenv("DJANGO_ENV") or os.getenv("ENVIRONMENT") or "development").strip().lower()
-_IS_DEV = ENVIRONMENT == "development"
-
-DEBUG = _env_bool("DEBUG", default=_IS_DEV) if _IS_DEV else False
-SECRET_KEY = os.getenv(
-    "SECRET_KEY",
-    "dev-only-insecure-secret-key-change-me-at-least-50-bytes-long",
-)
-COOKIE_SECURE = _env_bool("COOKIE_SECURE", default=not _IS_DEV)
-
-validate_production_settings(
-    environment=ENVIRONMENT,
-    secret_key=SECRET_KEY,
-    cookie_secure=COOKIE_SECURE,
-)
-
-_default_hosts = "localhost,127.0.0.1,testserver" if _IS_DEV else ""
-ALLOWED_HOSTS = [
-    host.strip() for host in os.getenv("ALLOWED_HOSTS", _default_hosts).split(",") if host.strip()
-]
+DEBUG = False
+SECRET_KEY = ""
+ALLOWED_HOSTS: list[str] = []
+COOKIE_SECURE = True
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -181,17 +178,13 @@ CSRF_FAILURE_VIEW = "config.errors.csrf_failure_view"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 SECURE_REFERRER_POLICY = "no-referrer"
-SECURE_SSL_REDIRECT = _env_bool("SECURE_SSL_REDIRECT", default=not _IS_DEV)
-SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "31536000" if not _IS_DEV else "0"))
-SECURE_HSTS_INCLUDE_SUBDOMAINS = not _IS_DEV
-SECURE_HSTS_PRELOAD = not _IS_DEV
 
 AUTH_RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
 AUTH_RATE_LIMIT_IP_MAX = int(os.getenv("RATE_LIMIT_IP_MAX", "20"))
 AUTH_RATE_LIMIT_LOGIN_MAX = int(os.getenv("RATE_LIMIT_LOGIN_MAX", "10"))
 AUTH_LOCKOUT_THRESHOLD = int(os.getenv("LOCKOUT_THRESHOLD", "5"))
 AUTH_LOCKOUT_DURATION_SECONDS = int(os.getenv("LOCKOUT_DURATION_SECONDS", "900"))
-TRUST_PROXY_HEADERS = _env_bool("TRUST_PROXY_HEADERS", default=False)
+TRUST_PROXY_HEADERS = env_bool("TRUST_PROXY_HEADERS", default=False)
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
