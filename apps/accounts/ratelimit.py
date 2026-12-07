@@ -1,16 +1,19 @@
 from __future__ import annotations
 
+import logging
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any, cast
 
 from django.conf import settings
 from redis import Redis
 
-from accounts.domain import evaluate_lockout, evaluate_rate_limit
+from apps.accounts.domain import evaluate_lockout, evaluate_rate_limit
 from config.errors import RateLimitError
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
+
+logger = logging.getLogger(__name__)
 
 _INCR_WITH_EXPIRE_LUA = """
 local current = redis.call('INCR', KEYS[1])
@@ -80,6 +83,15 @@ def check_rate_limit(
         window_seconds=window_seconds,
     )
     if not decision.allowed:
+        logger.warning(
+            "Rate limit exceeded",
+            extra={
+                "event": "auth.rate_limited",
+                "rate_limit_key": key,
+                "limit": limit,
+                "retry_after": decision.retry_after,
+            },
+        )
         msg = (
             f"Rate limit exceeded for key '{key}': count={count}, "
             f"limit={limit}, retry_after={decision.retry_after}s."
@@ -91,6 +103,14 @@ def check_account_lockout(valkey: Redis, email_hash: str) -> None:
     """Reject login attempts while an account is temporarily locked out."""
     lock_ttl = int(cast("int", valkey.ttl(f"auth:lock:{email_hash}")))
     if lock_ttl > 0:
+        logger.warning(
+            "Login blocked due to active account lockout",
+            extra={
+                "event": "auth.login.locked",
+                "email_hash": email_hash,
+                "retry_after": lock_ttl,
+            },
+        )
         msg = f"Account '{email_hash}' is temporarily locked for {lock_ttl}s."
         raise RateLimitError(
             msg,
@@ -120,6 +140,15 @@ def record_login_failure(
     )
     if lockout.should_lock:
         valkey.set(f"auth:lock:{email_hash}", b"1", ex=duration_seconds)
+        logger.warning(
+            "Account temporarily locked after failed login attempts",
+            extra={
+                "event": "auth.login.locked",
+                "email_hash": email_hash,
+                "failures": failures,
+                "retry_after": lockout.retry_after,
+            },
+        )
         msg = (
             f"Account '{email_hash}' locked after {failures} failed attempts "
             f"(threshold={threshold})."

@@ -7,8 +7,8 @@ from django.middleware.csrf import get_token
 from ninja import P, QueryEx, Router, Schema, Status
 from pydantic import ConfigDict
 
-from accounts import services
-from accounts.auth import current_user, require_admin, session_auth
+from apps.accounts import services
+from apps.accounts.auth import current_user, require_admin, session_auth
 
 
 class RegisterIn(Schema):

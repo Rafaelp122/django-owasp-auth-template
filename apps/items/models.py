@@ -7,7 +7,7 @@ from django.conf import settings
 from django.db import models
 
 if TYPE_CHECKING:
-    from accounts.models import User
+    from apps.accounts.models import User
 
 
 class ItemQuerySet(models.QuerySet["Item"]):

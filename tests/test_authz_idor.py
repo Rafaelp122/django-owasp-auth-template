@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from django.test import Client
 
-from accounts.models import Role, User
+from apps.accounts.models import Role, User
 
 
 def _register_login_and_csrf(client: Client, email: str, password: str) -> dict[str, str]:

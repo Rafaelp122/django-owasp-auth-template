@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 import pytest
 from django.test import Client
 
-from accounts.ratelimit import get_valkey_client
+from apps.accounts.ratelimit import get_valkey_client
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

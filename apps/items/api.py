@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+import logging
 from uuid import UUID
 
 from django.http import HttpRequest
 from ninja import P, QueryEx, Router, Schema, Status
 from pydantic import ConfigDict
 
-from accounts.auth import current_user, session_auth
+from apps.accounts.auth import current_user, session_auth
+from apps.items.models import Item
 from config.errors import NotFoundError, ValidationDomainError
-from items.models import Item
+
+logger = logging.getLogger(__name__)
 
 _MAX_TITLE_CHARS = 200
 
@@ -32,6 +35,14 @@ def _get_owned_item(request: HttpRequest, item_id: UUID) -> Item:
     user = current_user(request)
     item = Item.objects.for_owner(user).filter(id=item_id).first()
     if item is None:
+        logger.warning(
+            "Item not found or access denied for owner",
+            extra={
+                "event": "authz.idor_not_found",
+                "user_id": str(user.id),
+                "item_id": str(item_id),
+            },
+        )
         raise NotFoundError(f"Item {item_id} not found for owner {user.id}.")
     return item
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from django.core.exceptions import ValidationError
 
-from accounts.domain import MAX_PASSWORD_BYTES, MIN_PASSWORD_CHARS, validate_password_policy
+from apps.accounts.domain import MAX_PASSWORD_BYTES, MIN_PASSWORD_CHARS, validate_password_policy
 from config.errors import ValidationDomainError
 
 

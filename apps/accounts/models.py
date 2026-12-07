@@ -7,7 +7,7 @@ from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, Permis
 from django.db import models
 from django.db.models import F
 
-from accounts.domain import normalize_email
+from apps.accounts.domain import normalize_email
 
 
 class Role(models.TextChoices):

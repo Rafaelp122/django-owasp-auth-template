@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, cast
 
 from django.test import Client
 
-from accounts.models import User
+from apps.accounts.models import User
 
 if TYPE_CHECKING:
     from django.conf import LazySettings

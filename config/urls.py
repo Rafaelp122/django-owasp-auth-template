@@ -2,9 +2,9 @@ from django.contrib import admin
 from django.urls import path
 from ninja import NinjaAPI
 
-from accounts.api import admin_router, auth_router, csrf_router
+from apps.accounts.api import admin_router, auth_router, csrf_router
+from apps.items.api import items_router
 from config.errors import register_exception_handlers
-from items.api import items_router
 
 api = NinjaAPI(
     title="Django OWASP Auth Template",

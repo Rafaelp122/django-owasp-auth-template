@@ -4,7 +4,7 @@ import pytest
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
-from accounts.domain import (
+from apps.accounts.domain import (
     evaluate_lockout,
     evaluate_rate_limit,
     hash_identifier,
