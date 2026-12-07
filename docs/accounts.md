@@ -36,6 +36,20 @@ Responsável por identidade, autenticação baseada em sessão + CSRF, política
 - **Rate Limit & Lockout:** janela fixa atômica em Valkey (`429` + `Retry-After`) e bloqueio temporário após falhas consecutivas (`AUTH_LOCKOUT_THRESHOLD`).
 - **`Cache-Control: no-store`:** aplicado por `AuthNoStoreMiddleware` em todas as respostas `/api/v1/auth*`.
 
+## Decisões, Ordem de Barreiras e Trade-offs
+
+| Operação | Ordem das Barreiras | Efeitos (PostgreSQL & Valkey) | Decisão & Trade-off |
+| :--- | :--- | :--- | :--- |
+| **`POST /register`** | Ninja `extra="forbid"` → rate limit IP → `normalize_email` + `AUTH_PASSWORD_VALIDATORS` → `make_password` (`Argon2id`) → `INSERT` tratando `IntegrityError`. | Valkey incrementa `auth:rl:register:{client_ip}`. Postgres insere `User` (`session_version=1`) apenas se email único. | Pré-calcular `Argon2id` e retornar sempre `202` impede enumeração por status/timing; o custo de CPU em duplicações repetidas é absorvido pelo rate limit por IP. |
+| **`POST /login`** | Rate limit IP → `(IP + email_hash)` → lockout (`auth:lock:{email_hash}`) → `authenticate()` (com dummy verify nativo do Django) → `login()` + `cycle_key()` + limpa falhas. | Postgres lê `User` (e rehash automático se preciso). Valkey atualiza `auth:rl:login:*`, `auth:fail:*`/`auth:lock:*` e cria sessão via `SESSION_ENGINE = cache`. | Lockout no Valkey evita escrita concorrente no Postgres em ataques de força bruta; `cycle_key()` evita session fixation. Restart do Valkey limpa lockouts efêmeros. |
+| **`SessionVersionAuth` (CSRF + Sessão)** | `SessionVersionAuth(csrf=True)` → valida cookie + header CSRF → checa `user.is_active` → compara `request.session["session_version"] == user.session_version`. | Valkey via `RedisCache` lê a sessão; Postgres já fornece `user` pela autenticação de sessão (ou `flush()` na sessão se versão defasada). | Carregar `session_version` na sessão e invalidar em mismatch garante revogação global O(1) sem varrer chaves no Valkey, ao custo do lookup padrão de usuário do `AuthenticationMiddleware`. |
+| **`POST /logout-all` & `/password`** | `SessionVersionAuth(csrf=True)` → (em `/password`: rate limit `auth:rl:pwd:{user.id}:{client_ip}`, `check_password`, validadores) → `bump_session_version()` atômico → `logout()` ou `cycle_key()`. | Postgres incrementa `session_version = F("session_version") + 1` (e `save()` de senha em `/password`). Valkey remove ou rotaciona a chave de sessão. | Em `/password`, rotacionar a sessão (`cycle_key()` + novo CSRF) mantém o usuário logado no dispositivo atual enquanto derruba sessões antigas. |
+
+### Sobre `RedisCache` nativo, Lua no Valkey e Django 6.0 `django.tasks`
+
+- **`RedisCache` vs. `redis.Redis` + Lua:** o template usa a interface nativa `django.core.cache.backends.redis.RedisCache` para **sessões** (`SESSION_ENGINE = "django.contrib.sessions.backends.cache"`). Porém, `BaseCache`/`RedisCache` expõe apenas `get`/`set`/`incr`/`delete` e **não** oferece `.eval()` nem leitura atômica de `{current, ttl}` (usar `cache.incr()` exigiria `add()` + `expire()` separados, abrindo race condition e round-trips extras, ou dependeria de atributo privado `cache._cache`). Por isso `apps/accounts/ratelimit.py` usa `redis.Redis` diretamente para o script Lua atômico.
+- **Django 5.2 LTS vs. Django 6.0 `django.tasks`:** o projeto fixa `django>=5.2,<6.0` (LTS) e mantém barreiras de autenticação (`rate_limit`, `lockout`, sessão) **síncronas na borda da requisição** — executá-las em worker assíncrono quebraria a contenção imediata (`429`/`401`). Caso o projeto evolua para Django 6.0+ e adicione disparo real de e-mails de verificação em `/register`, `django.tasks` enfileirado via `transaction.on_commit(...)` é o encaixe natural para o trabalho pós-commit.
+
 ## Logs Estruturados e Sanitização de Erros
 
 Todos os eventos críticos emitem JSON via `config.logging.JsonFormatter` com `request_id` propagado pelo `RequestLoggingMiddleware`, usando apenas `user_id` e `email_hash` — **nunca** senhas em texto claro ou tokens de sessão:

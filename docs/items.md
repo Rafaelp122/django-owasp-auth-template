@@ -26,3 +26,8 @@ Recurso mínimo pertencente ao usuário autenticado para demonstrar isolamento e
 - Quando um item não existe ou pertence a outro usuário, `_get_owned_item` registra `authz.idor_not_found` (`WARNING`) com `user_id` e `item_id`, e levanta `NotFoundError`.
 - `config.errors.register_exception_handlers` registra `exc.internal_message` (`Item <id> not found for owner <user_id>.`) nos logs internos e devolve ao cliente apenas `404` RFC 7807 (`{"detail": "Resource not found."}`), impedindo enumeração de IDs entre contas.
 - Payloads inválidos (`title` vazio ou > 200 chars, ou campos extras com `extra="forbid"`) retornam `400`/`422` `application/problem+json` sanitizado enquanto os detalhes técnicos permanecem apenas nos logs estruturados.
+
+## Decisões e Trade-offs
+
+- **`ItemQuerySet.for_owner(user)` vs check pós-busca:** centralizar o filtro `owner=user` no `QuerySet` torna o isolamento Anti-IDOR estrutural em qualquer consulta ou exclusão (`DELETE` também escopado); devolver `404` uniforme no lugar de `403` impede descoberta de IDs válidos de terceiros, usando o evento `authz.idor_not_found` para observabilidade interna.
+- **Paginação `limit`/`offset` limitada (`1..100`):** protege contra dump ilimitado (OWASP API4) sem complexidade de cursores; se um único usuário acumular grande volume de registros, o caminho evolutivo é keyset pagination por `(-created_at, -id)`.
