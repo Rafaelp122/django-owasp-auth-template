@@ -25,7 +25,7 @@ Recurso mínimo pertencente ao usuário autenticado para demonstrar isolamento e
 - Toda consulta por ID utiliza obrigatoriamente `Item.objects.for_owner(user).filter(id=item_id).first()` — nunca busca global seguida de `if item.owner != user`.
 - Quando um item não existe ou pertence a outro usuário, `_get_owned_item` registra `authz.idor_not_found` (`WARNING`) com `user_id` e `item_id`, e levanta `NotFoundError`.
 - `config.errors.register_exception_handlers` registra `exc.internal_message` (`Item <id> not found for owner <user_id>.`) nos logs internos e devolve ao cliente apenas `404` RFC 7807 (`{"detail": "Resource not found."}`), impedindo enumeração de IDs entre contas.
-- Payloads inválidos (`title` vazio ou > 200 chars, ou campos extras com `extra="forbid"`) retornam `400`/`422` `application/problem+json` sanitizado enquanto os detalhes técnicos permanecem apenas nos logs estruturados.
+- Payloads inválidos (`title` vazio ou > 200 chars via `@field_validator`, ou campos extras com `extra="forbid"`) retornam `422` `application/problem+json` sanitizado enquanto os detalhes técnicos permanecem apenas nos logs estruturados.
 
 ## Decisões e Trade-offs
 

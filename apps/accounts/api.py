@@ -8,7 +8,7 @@ from ninja import P, QueryEx, Router, Schema, Status
 from pydantic import ConfigDict
 
 from apps.accounts import services
-from apps.accounts.auth import current_user, require_admin, session_auth
+from apps.accounts.auth import admin_session_auth, current_user, session_auth
 
 
 class RegisterIn(Schema):
@@ -101,12 +101,12 @@ def me(request: HttpRequest) -> UserOut:
     return UserOut.model_validate(user)
 
 
-@admin_router.get("/users", auth=session_auth, response=list[UserOut])
+@admin_router.get("/users", auth=admin_session_auth, response=list[UserOut])
 def get_users(
     request: HttpRequest,
     limit: QueryEx[int, P(ge=1, le=100)] = 20,
     offset: QueryEx[int, P(ge=0)] = 0,
 ) -> list[UserOut]:
-    _ = require_admin(request)
+    _ = request
     users = services.list_users(limit=limit, offset=offset)
     return [UserOut.model_validate(user) for user in users]

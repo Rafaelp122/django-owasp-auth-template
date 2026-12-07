@@ -11,7 +11,7 @@ Responsável por identidade, autenticação baseada em sessão + CSRF, política
 | `apps/accounts/domain.py` | Regras puras sem I/O: `normalize_email`, `validate_password_policy` (12 chars mín., 128 bytes UTF-8 máx.), `hash_identifier` (SHA-256), `evaluate_rate_limit` e `evaluate_lockout`. |
 | `apps/accounts/validators.py` | `Utf8ByteLengthPasswordValidator` plugado em `AUTH_PASSWORD_VALIDATORS` para bloquear DoS de CPU no Argon2id. |
 | `apps/accounts/ratelimit.py` | Script Lua atômico (`INCR`/`EXPIRE`) no Valkey, extração segura de IP (`TRUST_PROXY_HEADERS`), rate limiting e lockout temporário. |
-| `apps/accounts/auth.py` | `SessionVersionAuth(csrf=True)`, `current_user` e `require_admin` (OWASP API5 BFLA). |
+| `apps/accounts/auth.py` | `SessionVersionAuth(csrf=True)`, `admin_session_auth` e `current_user` (OWASP API5 BFLA). |
 | `apps/accounts/services.py` | Casos de uso em funções simples: `register_user`, `login_user`, `logout_user`, `logout_all_sessions`, `change_password` e `list_users`. |
 | `apps/accounts/api.py` | Routers `csrf_router`, `auth_router` e `admin_router` com schemas `ConfigDict(extra="forbid")` e paginação limitada (`1..100`). |
 

@@ -15,7 +15,7 @@
 ## 3. Regras Inegociáveis
 - Proibido `RepositoryPort`, `UnitOfWork` Protocol, `InMemoryRepository`, SQLAlchemy ou reimplementar `django.contrib.sessions`.
 - Postgres 17 e Valkey 8 são testados com containers reais e rollback.
-- Validar na borda (`Schema` + `domain.py`), impor `for_owner(user)` (API1) e `require_admin` (API5), logar contexto interno em JSON sem segredos e retornar RFC 7807 sanitizado (incluindo `CSRF_FAILURE_VIEW`).
+- Validar na borda (`Schema` + `domain.py`), impor `for_owner(user)` (API1) e `admin_session_auth` (API5), logar contexto interno em JSON sem segredos e retornar RFC 7807 sanitizado em `/api/*` (incluindo `CSRF_FAILURE_VIEW`).
 - Nunca silenciar avisos do `manage.py check --deploy`.
 
 ## 4. Definição de Pronto

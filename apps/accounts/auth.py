@@ -15,10 +15,11 @@ logger = logging.getLogger(__name__)
 
 
 class SessionVersionAuth(SessionAuth):
-    """Django session + CSRF auth verifying active user and matching session_version."""
+    """Django session + CSRF auth verifying active user, session_version, and admin role."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, require_admin: bool = False) -> None:
         super().__init__(csrf=True)
+        self.require_admin = require_admin
 
     def authenticate(self, request: HttpRequest, key: str | None) -> User | None:
         _ = key
@@ -36,10 +37,25 @@ class SessionVersionAuth(SessionAuth):
             )
             request.session.flush()
             return None
+        if self.require_admin and not user.is_admin:
+            logger.warning(
+                "Admin authorization denied",
+                extra={
+                    "event": "authz.admin_forbidden",
+                    "user_id": str(user.id),
+                    "role": user.role,
+                },
+            )
+            msg = (
+                f"User {user.id} with role '{user.role}' "
+                "attempted admin operation; expected 'admin'."
+            )
+            raise ForbiddenError(msg)
         return user
 
 
 session_auth = SessionVersionAuth()
+admin_session_auth = SessionVersionAuth(require_admin=True)
 
 
 def current_user(request: HttpRequest) -> User:
@@ -51,20 +67,3 @@ def current_user(request: HttpRequest) -> User:
         "Authenticated user missing on request.",
         public_detail="Authentication required.",
     )
-
-
-def require_admin(request: HttpRequest) -> User:
-    """Ensure the authenticated user holds ADMIN privileges (OWASP API5 BFLA)."""
-    user = current_user(request)
-    if not user.is_admin:
-        logger.warning(
-            "Admin authorization denied",
-            extra={
-                "event": "authz.admin_forbidden",
-                "user_id": str(user.id),
-                "role": user.role,
-            },
-        )
-        msg = f"User {user.id} with role '{user.role}' attempted admin operation; expected 'admin'."
-        raise ForbiddenError(msg)
-    return user

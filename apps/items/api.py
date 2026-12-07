@@ -5,11 +5,11 @@ from uuid import UUID
 
 from django.http import HttpRequest
 from ninja import P, QueryEx, Router, Schema, Status
-from pydantic import ConfigDict
+from pydantic import ConfigDict, field_validator
 
 from apps.accounts.auth import current_user, session_auth
 from apps.items.models import Item
-from config.errors import NotFoundError, ValidationDomainError
+from config.errors import NotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +20,14 @@ class ItemCreateIn(Schema):
     model_config = ConfigDict(extra="forbid")
 
     title: str
+
+    @field_validator("title")
+    @classmethod
+    def _validate_title(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned or len(cleaned) > _MAX_TITLE_CHARS:
+            raise ValueError(f"Title must be 1..{_MAX_TITLE_CHARS} characters.")
+        return cleaned
 
 
 class ItemOut(Schema):
@@ -50,15 +58,7 @@ def _get_owned_item(request: HttpRequest, item_id: UUID) -> Item:
 @items_router.post("", response={201: ItemOut})
 def create_item(request: HttpRequest, payload: ItemCreateIn) -> Status[ItemOut]:
     user = current_user(request)
-    cleaned = payload.title.strip()
-    if not cleaned or len(cleaned) > _MAX_TITLE_CHARS:
-        msg = (
-            f"Item title length is {len(cleaned)} chars for input {payload.title!r}; "
-            f"expected 1..{_MAX_TITLE_CHARS} characters."
-        )
-        raise ValidationDomainError(msg, public_detail="Invalid item title.")
-
-    item = Item.objects.create(owner=user, title=cleaned)
+    item = Item.objects.create(owner=user, title=payload.title)
     return Status(201, ItemOut.model_validate(item))
 
 

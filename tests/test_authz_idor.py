@@ -115,3 +115,13 @@ def test_bfla_admin_endpoint_requires_admin_role(db: None) -> None:
     bad_items_limit = user_client.get("/api/v1/items?limit=0")
     assert bad_items_limit.status_code == 422
     assert bad_items_limit.headers["content-type"].startswith("application/problem+json")
+
+    for invalid_title in ("", "   ", "x" * 201):
+        bad_item = user_client.post(
+            "/api/v1/items",
+            data={"title": invalid_title},
+            content_type="application/json",
+            headers=headers_user,
+        )
+        assert bad_item.status_code == 422
+        assert bad_item.headers["content-type"].startswith("application/problem+json")

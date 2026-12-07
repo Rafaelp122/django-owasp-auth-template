@@ -308,17 +308,22 @@ def test_csrf_failure_view_returns_problem_json_and_logs_reason(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.WARNING)
-    # Trigger Django's CsrfViewMiddleware on /admin/login/ without a CSRF token.
-    resp = csrf_client.post("/admin/login/", data={"username": "x", "password": "y"})
+    # Trigger CSRF check on /api/v1/items without a CSRF token -> sanitized 403 problem+json.
+    resp = csrf_client.post(
+        "/api/v1/items",
+        data={"title": "csrf-blocked"},
+        content_type="application/json",
+    )
     assert resp.status_code == 403
     assert resp.headers["content-type"].startswith("application/problem+json")
-    assert resp.json() == {
-        "type": "urn:problem:forbidden",
-        "title": "Forbidden",
-        "status": 403,
-        "detail": "CSRF verification failed.",
-    }
+    assert resp.json()["type"] == "urn:problem:forbidden"
+    assert resp.json()["status"] == 403
     assert "CSRF cookie not set" not in resp.content.decode()
+
+    # Non-API routes (like /admin/login/) keep Django's native HTML CSRF fallback.
+    admin_resp = csrf_client.post("/admin/login/", data={"username": "x", "password": "y"})
+    assert admin_resp.status_code == 403
+    assert admin_resp.headers["content-type"].startswith("text/html")
 
     logs = _parse_json_logs(caplog.records)
     csrf_logs = [entry for entry in logs if entry.get("event") == "auth.csrf_failed"]

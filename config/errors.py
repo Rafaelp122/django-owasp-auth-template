@@ -4,7 +4,8 @@ import logging
 from http import HTTPStatus
 from typing import TYPE_CHECKING
 
-from django.http import Http404, HttpRequest, JsonResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
+from django.views.csrf import csrf_failure as django_csrf_failure
 from ninja.errors import AuthenticationError, AuthorizationError, HttpError, ValidationError
 
 from config.logging import sanitize_log_value
@@ -130,8 +131,8 @@ def _safe_http_phrase(status_code: int) -> str:
         return "Request Error"
 
 
-def csrf_failure_view(request: HttpRequest, reason: str = "") -> JsonResponse:
-    """Log internal CSRF failure reason and return a clean RFC 7807 403 response."""
+def csrf_failure_view(request: HttpRequest, reason: str = "") -> HttpResponse:
+    """Log internal CSRF failure reason and return RFC 7807 JSON for /api/* routes."""
     logger.warning(
         "CSRF verification failed on %s: %s",
         request.path,
@@ -144,6 +145,8 @@ def csrf_failure_view(request: HttpRequest, reason: str = "") -> JsonResponse:
             "reason": reason or "unknown",
         },
     )
+    if not request.path.startswith("/api/"):
+        return django_csrf_failure(request, reason=reason)
     return problem_response(
         status=403,
         title="Forbidden",

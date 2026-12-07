@@ -15,7 +15,6 @@ from apps.accounts.domain import (
     MAX_PASSWORD_BYTES,
     hash_identifier,
     normalize_email,
-    validate_password_policy,
 )
 from apps.accounts.models import Role, User
 from apps.accounts.ratelimit import (
@@ -82,7 +81,6 @@ def register_user(request: HttpRequest, *, email: str, password: str) -> None:
 
     normalized_email = normalize_email(email)
     email_hash = hash_identifier(normalized_email)
-    validate_password_policy(password)
     _validate_django_password(password)
 
     # Pre-hash with Argon2id before DB write so duplicate-email signups match timing.
@@ -251,7 +249,6 @@ def change_password(
         msg = f"Incorrect current password for user {user.id}."
         raise AuthError(msg, public_detail="Current password is incorrect.")
 
-    validate_password_policy(new_password)
     _validate_django_password(new_password, user=user)
 
     with transaction.atomic():
