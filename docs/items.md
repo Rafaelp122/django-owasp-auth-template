@@ -9,7 +9,7 @@ Recurso mínimo pertencente ao usuário autenticado para demonstrar isolamento e
 | `apps/items/apps.py` | `ItemsConfig` com `name = "apps.items"` e `label = "items"` (preserva migrações e tabela `items_item`). |
 | `apps/items/models.py` | `Item` (UUID PK, `owner` FK para `AUTH_USER_MODEL`, `title`, `created_at`), `ItemQuerySet.for_owner(user)` e `ItemManager`. |
 | `apps/items/admin.py` | Registro administrativo com `list_select_related = ("owner",)`. |
-| `apps/items/api.py` | `items_router` protegido por `session_auth` (`SessionVersionAuth(csrf=True)`) com criação, listagem, leitura e remoção isoladas por dono. |
+| `apps/items/api.py` | `items_router` herdando `session_auth` global do `NinjaAPI` com criação, listagem, leitura e remoção isoladas por dono. |
 
 ## Endpoints (`/api/v1/items`)
 

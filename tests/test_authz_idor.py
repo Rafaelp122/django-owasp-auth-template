@@ -30,6 +30,10 @@ def _register_login_and_csrf(client: Client, email: str, password: str) -> dict[
 
 def test_bola_idor_item_isolation_between_users(db: None) -> None:
     _ = db
+    anon_client = Client(enforce_csrf_checks=True)
+    assert anon_client.get("/api/v1/items").status_code == 401
+    assert anon_client.get("/api/v1/admin/users").status_code == 401
+
     client_a = Client(enforce_csrf_checks=True)
     client_b = Client(enforce_csrf_checks=True)
 

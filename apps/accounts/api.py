@@ -8,7 +8,7 @@ from ninja import P, QueryEx, Router, Schema, Status
 from pydantic import ConfigDict
 
 from apps.accounts import services
-from apps.accounts.auth import admin_session_auth, current_user, session_auth
+from apps.accounts.auth import admin_session_auth, current_user
 
 
 class RegisterIn(Schema):
@@ -49,7 +49,7 @@ class CsrfOut(Schema):
 
 auth_router = Router(tags=["auth"])
 csrf_router = Router(tags=["csrf"])
-admin_router = Router(tags=["admin"])
+admin_router = Router(tags=["admin"], auth=admin_session_auth)
 
 
 @csrf_router.get("", auth=None, response=CsrfOut)
@@ -69,20 +69,20 @@ def login_endpoint(request: HttpRequest, payload: LoginIn) -> UserOut:
     return UserOut.model_validate(user)
 
 
-@auth_router.post("/logout", auth=session_auth, response=MessageOut)
+@auth_router.post("/logout", response=MessageOut)
 def logout_endpoint(request: HttpRequest) -> MessageOut:
     services.logout_user(request)
     return MessageOut(detail="Logged out.")
 
 
-@auth_router.post("/logout-all", auth=session_auth, response=MessageOut)
+@auth_router.post("/logout-all", response=MessageOut)
 def logout_all_endpoint(request: HttpRequest) -> MessageOut:
     user = current_user(request)
     services.logout_all_sessions(request, user=user)
     return MessageOut(detail="All sessions revoked.")
 
 
-@auth_router.post("/password", auth=session_auth, response=MessageOut)
+@auth_router.post("/password", response=MessageOut)
 def change_password_endpoint(request: HttpRequest, payload: ChangePasswordIn) -> MessageOut:
     user = current_user(request)
     services.change_password(
@@ -94,14 +94,14 @@ def change_password_endpoint(request: HttpRequest, payload: ChangePasswordIn) ->
     return MessageOut(detail="Password updated.")
 
 
-@auth_router.get("/me", auth=session_auth, response=UserOut)
+@auth_router.get("/me", response=UserOut)
 def me(request: HttpRequest) -> UserOut:
     user = current_user(request)
     get_token(request)
     return UserOut.model_validate(user)
 
 
-@admin_router.get("/users", auth=admin_session_auth, response=list[UserOut])
+@admin_router.get("/users", response=list[UserOut])
 def get_users(
     request: HttpRequest,
     limit: QueryEx[int, P(ge=1, le=100)] = 20,

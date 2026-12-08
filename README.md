@@ -22,7 +22,7 @@ Em vez de construir camadas artificiais (`RepositoryPort`, `UnitOfWork` Protocol
 | :--- | :--- | :--- |
 | **Hash de senhas** | `Argon2PasswordHasher` + rehash automático no `authenticate()` | Validador `Utf8ByteLengthPasswordValidator` (12 chars mín., 128 bytes UTF-8 máx.) e pré-check anti-DoS antes do Argon2id |
 | **Sessões e Fixação** | `django.contrib.sessions` (`cache` no Valkey) + `login()`/`cycle_key()` + `HttpOnly`/`SameSite=Lax`/`Secure` | `session_version` no `User` + `SessionVersionAuth` invalidando sessões antigas após `/logout-all` ou `/password` |
-| **CSRF e Headers** | `CsrfViewMiddleware`, `SecurityMiddleware` (`nosniff`, `DENY`, `no-referrer`, HSTS) | `SessionAuth(csrf=True)` no Ninja + `CSRF_FAILURE_VIEW` RFC 7807 + `AuthNoStoreMiddleware` (`Cache-Control: no-store` em `/api/v1/auth/*`) + `/api/v1/csrf` |
+| **CSRF e Headers** | `CsrfViewMiddleware`, `SecurityMiddleware` (`nosniff`, `DENY`, `no-referrer`, HSTS) | `NinjaAPI(..., auth=session_auth)` (*opt-out* via `auth=None` nos endpoints públicos), `CSRF_FAILURE_VIEW` RFC 7807 em `/api/*` + `AuthNoStoreMiddleware` (`Cache-Control: no-store` em `/api/v1/auth/*`) + `/api/v1/csrf` |
 | **Anti-Enumeração** | `ModelBackend` já executa hash dummy no login inexistente | `POST /register` faz Argon2id antes do `INSERT` e retorna `202` uniforme; login retorna sempre `"Invalid credentials."` |
 | **Rate Limit & Lockout** | *Não incluso nativamente* | Script Lua atômico (`INCR`/`EXPIRE`) no Valkey por IP, `(IP + hash do e-mail)` e `(user_id + IP)` + lockout após 5 falhas (`429` + `Retry-After`) |
 | **BOLA/IDOR & BFLA** | `QuerySet` e permissões de usuário | `ItemQuerySet.for_owner(user)` (API1), `admin_session_auth` declarativo no router (API5) e paginação limitada `1..100` (API4) |

@@ -7,7 +7,7 @@ from django.http import HttpRequest
 from ninja import P, QueryEx, Router, Schema, Status
 from pydantic import ConfigDict, field_validator
 
-from apps.accounts.auth import current_user, session_auth
+from apps.accounts.auth import current_user
 from apps.items.models import Item
 from config.errors import NotFoundError
 
@@ -36,7 +36,7 @@ class ItemOut(Schema):
     title: str
 
 
-items_router = Router(tags=["items"], auth=session_auth)
+items_router = Router(tags=["items"])
 
 
 def _get_owned_item(request: HttpRequest, item_id: UUID) -> Item:
